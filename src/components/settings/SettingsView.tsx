@@ -1,5 +1,13 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Download, RotateCcw, Upload } from 'lucide-react';
+import {
+  AlertTriangle,
+  Database,
+  Download,
+  RotateCcw,
+  Sliders,
+  Upload,
+  User,
+} from 'lucide-react';
 import { useCampusPulse } from '../../hooks/useCampusPulse';
 import { Modal } from '../ui/Modal';
 
@@ -143,37 +151,44 @@ export function SettingsView({ onNotify }: SettingsViewProps) {
   };
 
   return (
-    <div className="space-y-8 max-w-4xl">
+    <div className="max-w-4xl space-y-7">
       <div>
-        <h1 className="text-2xl font-semibold text-[#0F172A]">Settings</h1>
-        <p className="mt-1 text-sm text-[#475569]">
+        <h1 className="text-2xl font-bold text-slate-900">Settings</h1>
+        <p className="mt-1 text-sm text-slate-600">
           Configure your student profile, institutional attendance policy, planner preferences, and local data backups.
         </p>
       </div>
 
       {formError ? (
-        <div className="rounded-md border border-[#FECACA] bg-[#FEF2F2] px-4 py-3 text-sm text-[#B91C1C]">
-          {formError}
+        <div className="flex items-center gap-2.5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs font-medium text-red-700">
+          <AlertTriangle className="h-4 w-4 shrink-0 text-red-600" aria-hidden="true" />
+          <span>{formError}</span>
         </div>
       ) : null}
 
       <form onSubmit={handleSaveProfile} className="space-y-6">
         {/* Student Profile Section */}
-        <section className="rounded-lg border border-[#E5E4DF] bg-white">
-          <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[#E5E4DF] px-6 py-4">
-            <div>
-              <h2 className="text-sm font-semibold text-[#0F172A]">Student Profile</h2>
-              <p className="text-xs text-[#64748B]">
-                Displayed across your dashboard greeting and academic overview
-              </p>
+        <section className="rounded-xl border border-slate-200/80 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)] overflow-hidden">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200/80 px-6 py-4">
+            <div className="flex items-center gap-3">
+              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#EEF2FF] text-[#4F46E5]">
+                <User className="h-4 w-4" aria-hidden="true" />
+              </span>
+              <div>
+                <h2 className="text-sm font-semibold text-slate-900">Student Profile</h2>
+                <p className="text-xs text-slate-500">
+                  Displayed across your dashboard greeting and academic overview
+                </p>
+              </div>
             </div>
-            <span className="text-xs font-medium tracking-wide text-[#64748B]">
-              DEMO ACCOUNT · Sample Data
+            <span className="text-xs font-medium text-slate-400">
+              Demo account · Sample data
             </span>
           </div>
+
           <div className="grid grid-cols-1 gap-4 p-6 sm:grid-cols-2">
             <div>
-              <label htmlFor="set-name" className="block text-sm font-medium text-[#0F172A]">
+              <label htmlFor="set-name" className="block text-xs font-semibold text-slate-700">
                 Student Full Name
               </label>
               <input
@@ -183,12 +198,12 @@ export function SettingsView({ onNotify }: SettingsViewProps) {
                 maxLength={80}
                 value={studentName}
                 onChange={(e) => setStudentName(e.target.value)}
-                className="mt-1.5 w-full rounded-md border border-[#E5E4DF] bg-white px-3 py-2 text-sm text-[#0F172A] focus:border-[#0F766E] focus:outline-none"
+                className="mt-1.5 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-[#4F46E5] focus:ring-2 focus:ring-[#4F46E5]/15 focus:outline-none"
               />
             </div>
 
             <div>
-              <label htmlFor="set-college" className="block text-sm font-medium text-[#0F172A]">
+              <label htmlFor="set-college" className="block text-xs font-semibold text-slate-700">
                 College / University Name
               </label>
               <input
@@ -198,12 +213,12 @@ export function SettingsView({ onNotify }: SettingsViewProps) {
                 maxLength={120}
                 value={collegeName}
                 onChange={(e) => setCollegeName(e.target.value)}
-                className="mt-1.5 w-full rounded-md border border-[#E5E4DF] bg-white px-3 py-2 text-sm text-[#0F172A] focus:border-[#0F766E] focus:outline-none"
+                className="mt-1.5 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-[#4F46E5] focus:ring-2 focus:ring-[#4F46E5]/15 focus:outline-none"
               />
             </div>
 
             <div>
-              <label htmlFor="set-dept" className="block text-sm font-medium text-[#0F172A]">
+              <label htmlFor="set-dept" className="block text-xs font-semibold text-slate-700">
                 Program &amp; Department
               </label>
               <input
@@ -212,12 +227,12 @@ export function SettingsView({ onNotify }: SettingsViewProps) {
                 maxLength={120}
                 value={department}
                 onChange={(e) => setDepartment(e.target.value)}
-                className="mt-1.5 w-full rounded-md border border-[#E5E4DF] bg-white px-3 py-2 text-sm text-[#0F172A] focus:border-[#0F766E] focus:outline-none"
+                className="mt-1.5 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-[#4F46E5] focus:ring-2 focus:ring-[#4F46E5]/15 focus:outline-none"
               />
             </div>
 
             <div>
-              <label htmlFor="set-semester" className="block text-sm font-medium text-[#0F172A]">
+              <label htmlFor="set-semester" className="block text-xs font-semibold text-slate-700">
                 Current Term / Semester
               </label>
               <input
@@ -226,12 +241,12 @@ export function SettingsView({ onNotify }: SettingsViewProps) {
                 maxLength={40}
                 value={semester}
                 onChange={(e) => setSemester(e.target.value)}
-                className="mt-1.5 w-full rounded-md border border-[#E5E4DF] bg-white px-3 py-2 text-sm text-[#0F172A] focus:border-[#0F766E] focus:outline-none"
+                className="mt-1.5 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-[#4F46E5] focus:ring-2 focus:ring-[#4F46E5]/15 focus:outline-none"
               />
             </div>
 
             <div>
-              <label htmlFor="set-week" className="block text-sm font-medium text-[#0F172A]">
+              <label htmlFor="set-week" className="block text-xs font-semibold text-slate-700">
                 Current Academic Week
               </label>
               <input
@@ -241,12 +256,12 @@ export function SettingsView({ onNotify }: SettingsViewProps) {
                 max={30}
                 value={currentAcademicWeek}
                 onChange={(e) => setCurrentAcademicWeek(e.target.value)}
-                className="mt-1.5 w-full rounded-md border border-[#E5E4DF] bg-white px-3 py-2 font-mono text-sm tabular-nums text-[#0F172A] focus:border-[#0F766E] focus:outline-none"
+                className="mt-1.5 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 font-mono text-sm tabular-nums text-slate-900 focus:border-[#4F46E5] focus:ring-2 focus:ring-[#4F46E5]/15 focus:outline-none"
               />
             </div>
 
             <div>
-              <label htmlFor="set-total-weeks" className="block text-sm font-medium text-[#0F172A]">
+              <label htmlFor="set-total-weeks" className="block text-xs font-semibold text-slate-700">
                 Total Semester Weeks
               </label>
               <input
@@ -256,29 +271,35 @@ export function SettingsView({ onNotify }: SettingsViewProps) {
                 max={30}
                 value={totalSemesterWeeks}
                 onChange={(e) => setTotalSemesterWeeks(e.target.value)}
-                className="mt-1.5 w-full rounded-md border border-[#E5E4DF] bg-white px-3 py-2 font-mono text-sm tabular-nums text-[#0F172A] focus:border-[#0F766E] focus:outline-none"
+                className="mt-1.5 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 font-mono text-sm tabular-nums text-slate-900 focus:border-[#4F46E5] focus:ring-2 focus:ring-[#4F46E5]/15 focus:outline-none"
               />
             </div>
           </div>
         </section>
 
         {/* Attendance Threshold & Academic Preferences */}
-        <section className="rounded-lg border border-[#E5E4DF] bg-white">
-          <div className="border-b border-[#E5E4DF] px-6 py-4">
-            <h2 className="text-sm font-semibold text-[#0F172A]">
-              Attendance Policy &amp; Preferences
-            </h2>
-            <p className="text-xs text-[#64748B]">
-              Adjusting the minimum threshold immediately recalculates recovery plans and risk flags across all views
-            </p>
+        <section className="rounded-xl border border-slate-200/80 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)] overflow-hidden">
+          <div className="flex items-center gap-3 border-b border-slate-200/80 px-6 py-4">
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#EEF2FF] text-[#4F46E5]">
+              <Sliders className="h-4 w-4" aria-hidden="true" />
+            </span>
+            <div>
+              <h2 className="text-sm font-semibold text-slate-900">
+                Attendance Policy &amp; Preferences
+              </h2>
+              <p className="text-xs text-slate-500">
+                Updating the minimum threshold immediately recalculates recovery targets across all views
+              </p>
+            </div>
           </div>
+
           <div className="space-y-6 p-6">
             <div>
               <div className="flex items-center justify-between">
-                <label htmlFor="set-threshold" className="text-sm font-medium text-[#0F172A]">
+                <label htmlFor="set-threshold" className="text-xs font-semibold text-slate-700">
                   Required Attendance Threshold
                 </label>
-                <span className="font-mono text-lg font-semibold tabular-nums text-[#0F172A]">
+                <span className="font-mono text-xl font-bold tabular-nums text-[#4F46E5]">
                   {threshold}%
                 </span>
               </div>
@@ -290,7 +311,7 @@ export function SettingsView({ onNotify }: SettingsViewProps) {
                 step={1}
                 value={threshold}
                 onChange={(e) => handleThresholdInstantUpdate(Number(e.target.value))}
-                className="mt-3 w-full accent-[#0F172A]"
+                className="mt-3 w-full accent-[#4F46E5]"
               />
               <div className="mt-3 flex flex-wrap items-center gap-1.5">
                 {THRESHOLD_PRESETS.map((preset) => (
@@ -298,10 +319,10 @@ export function SettingsView({ onNotify }: SettingsViewProps) {
                     key={preset}
                     type="button"
                     onClick={() => handleThresholdInstantUpdate(preset)}
-                    className={`rounded-md border px-2.5 py-1 font-mono text-xs tabular-nums transition-colors ${
+                    className={`rounded-lg border px-3 py-1.5 font-mono text-xs font-medium tabular-nums transition-colors ${
                       threshold === preset
-                        ? 'border-[#0F172A] bg-[#0F172A] text-white'
-                        : 'border-[#E5E4DF] bg-white text-[#475569] hover:bg-[#F3F2EE]'
+                        ? 'border-[#4F46E5] bg-[#4F46E5] text-white shadow-2xs'
+                        : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50 hover:text-slate-900'
                     }`}
                   >
                     {preset}%
@@ -309,59 +330,81 @@ export function SettingsView({ onNotify }: SettingsViewProps) {
                 ))}
               </div>
               {threshold === 100 ? (
-                <p className="mt-2 text-xs text-[#B45309]">
+                <p className="mt-2.5 text-xs text-amber-700">
                   At a 100% threshold, any subject with even one recorded absence cannot mathematically recover to 100% and will be flagged accordingly.
                 </p>
               ) : null}
             </div>
 
-            <div className="space-y-3 border-t border-[#E5E4DF] pt-5">
-              <label className="flex items-start gap-3 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={showRiskWarnings}
-                  onChange={(e) => {
-                    setShowRiskWarnings(e.target.checked);
-                    updateSettings({ showRiskWarningsInPlanner: e.target.checked });
-                  }}
-                  className="mt-0.5 h-4 w-4 rounded border-[#CBD5E1] accent-[#0F766E]"
-                />
+            <div className="divide-y divide-slate-100 border-t border-slate-200/80 pt-2">
+              <div className="flex items-center justify-between gap-4 py-3.5">
                 <div>
-                  <div className="text-sm font-medium text-[#0F172A]">
+                  <div className="text-sm font-medium text-slate-900">
                     Highlight attendance risk in Weekly Planner
                   </div>
-                  <div className="text-xs text-[#64748B]">
+                  <div className="mt-0.5 text-xs text-slate-500">
                     Annotate timetable sessions for subjects below threshold or with zero absence cushion.
                   </div>
                 </div>
-              </label>
-
-              <label className="flex items-start gap-3 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={includeSaturday}
-                  onChange={(e) => {
-                    setIncludeSaturday(e.target.checked);
-                    updateSettings({ includeSaturdayInTimetable: e.target.checked });
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={showRiskWarnings}
+                  aria-label="Highlight attendance risk in Weekly Planner"
+                  onClick={() => {
+                    const next = !showRiskWarnings;
+                    setShowRiskWarnings(next);
+                    updateSettings({ showRiskWarningsInPlanner: next });
                   }}
-                  className="mt-0.5 h-4 w-4 rounded border-[#CBD5E1] accent-[#0F766E]"
-                />
+                  className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full transition-colors ${
+                    showRiskWarnings ? 'bg-[#4F46E5]' : 'bg-slate-200'
+                  }`}
+                >
+                  <span
+                    className={`inline-block h-4 w-4 transform rounded-full bg-white shadow-xs transition-transform ${
+                      showRiskWarnings ? 'translate-x-6' : 'translate-x-1'
+                    }`}
+                  />
+                </button>
+              </div>
+
+              <div className="flex items-center justify-between gap-4 py-3.5">
                 <div>
-                  <div className="text-sm font-medium text-[#0F172A]">
+                  <div className="text-sm font-medium text-slate-900">
                     Include Saturday in weekly timetable
                   </div>
-                  <div className="text-xs text-[#64748B]">
+                  <div className="mt-0.5 text-xs text-slate-500">
                     Show Saturday sessions alongside Monday through Friday in the planner grid.
                   </div>
                 </div>
-              </label>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={includeSaturday}
+                  aria-label="Include Saturday in weekly timetable"
+                  onClick={() => {
+                    const next = !includeSaturday;
+                    setIncludeSaturday(next);
+                    updateSettings({ includeSaturdayInTimetable: next });
+                  }}
+                  className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full transition-colors ${
+                    includeSaturday ? 'bg-[#4F46E5]' : 'bg-slate-200'
+                  }`}
+                >
+                  <span
+                    className={`inline-block h-4 w-4 transform rounded-full bg-white shadow-xs transition-transform ${
+                      includeSaturday ? 'translate-x-6' : 'translate-x-1'
+                    }`}
+                  />
+                </button>
+              </div>
             </div>
           </div>
 
-          <div className="flex items-center justify-end border-t border-[#E5E4DF] bg-[#F8F7F4]/50 px-6 py-3.5">
+          <div className="flex items-center justify-end border-t border-slate-200/80 bg-slate-50/70 px-6 py-3.5">
             <button
               type="submit"
-              className="rounded-md bg-[#0F172A] px-4 py-2 text-xs font-medium text-white hover:bg-[#1E293B]"
+              className="rounded-lg bg-[#4F46E5] px-4 py-2 text-xs font-semibold text-white shadow-xs hover:bg-[#4338CA]"
             >
               Save Profile &amp; Preferences
             </button>
@@ -370,52 +413,73 @@ export function SettingsView({ onNotify }: SettingsViewProps) {
       </form>
 
       {/* Data Management & Demo Reset */}
-      <section className="rounded-lg border border-[#E5E4DF] bg-white">
-        <div className="border-b border-[#E5E4DF] px-6 py-4">
-          <h2 className="text-sm font-semibold text-[#0F172A]">
-            Local Storage &amp; Demo Dataset
-          </h2>
-          <p className="text-xs text-[#64748B]">
-            Your academic data persists automatically in versioned browser storage. Export a JSON snapshot anytime or reset to sample engineering data.
-          </p>
+      <section className="rounded-xl border border-slate-200/80 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)] overflow-hidden">
+        <div className="flex items-center gap-3 border-b border-slate-200/80 px-6 py-4">
+          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-100 text-slate-600">
+            <Database className="h-4 w-4" aria-hidden="true" />
+          </span>
+          <div>
+            <h2 className="text-sm font-semibold text-slate-900">
+              Local Storage &amp; Demo Dataset
+            </h2>
+            <p className="text-xs text-slate-500">
+              Your academic data persists automatically in browser storage. Export a JSON snapshot anytime or reset to sample data.
+            </p>
+          </div>
         </div>
 
-        <div className="flex flex-col gap-3 p-6 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={handleExport}
-              className="inline-flex items-center gap-1.5 rounded-md border border-[#E5E4DF] bg-white px-3.5 py-2 text-xs font-medium text-[#0F172A] hover:bg-[#F3F2EE]"
-            >
-              <Download className="h-3.5 w-3.5" />
-              <span>Export JSON Backup</span>
-            </button>
+        <div className="divide-y divide-slate-100">
+          <div className="flex flex-col gap-3 px-6 py-4 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <div className="text-sm font-medium text-slate-900">JSON Backup &amp; Restore</div>
+              <div className="mt-0.5 text-xs text-slate-500">
+                Download a complete copy of your subjects, logs, and timetable or restore from an existing file.
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={handleExport}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 whitespace-nowrap"
+              >
+                <Download className="h-3.5 w-3.5" />
+                <span>Export Backup</span>
+              </button>
 
-            <button
-              type="button"
-              onClick={() => fileInputRef.current?.click()}
-              className="inline-flex items-center gap-1.5 rounded-md border border-[#E5E4DF] bg-white px-3.5 py-2 text-xs font-medium text-[#0F172A] hover:bg-[#F3F2EE]"
-            >
-              <Upload className="h-3.5 w-3.5" />
-              <span>Import Backup</span>
-            </button>
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept="application/json,.json"
-              onChange={handleImportFile}
-              className="hidden"
-            />
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 whitespace-nowrap"
+              >
+                <Upload className="h-3.5 w-3.5" />
+                <span>Import Backup</span>
+              </button>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="application/json,.json"
+                onChange={handleImportFile}
+                className="hidden"
+              />
+            </div>
           </div>
 
-          <button
-            type="button"
-            onClick={() => setResetModalOpen(true)}
-            className="inline-flex items-center gap-1.5 rounded-md border border-[#FECACA] bg-[#FEF2F2] px-3.5 py-2 text-xs font-medium text-[#B91C1C] hover:bg-[#FEE2E2] self-start sm:self-auto"
-          >
-            <RotateCcw className="h-3.5 w-3.5" />
-            <span>Reset to Demo Data</span>
-          </button>
+          <div className="flex flex-col gap-3 bg-red-50/30 px-6 py-4 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <div className="text-sm font-medium text-slate-900">Reset to Demo Dataset</div>
+              <div className="mt-0.5 text-xs text-slate-500">
+                Restore the original sample subjects, history records, weekly timetable, and 75% threshold.
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setResetModalOpen(true)}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-red-200 bg-red-50 px-3.5 py-2 text-xs font-semibold text-red-700 hover:bg-red-100/80 whitespace-nowrap self-start sm:self-auto"
+            >
+              <RotateCcw className="h-3.5 w-3.5" />
+              <span>Reset Demo Data</span>
+            </button>
+          </div>
         </div>
       </section>
 
@@ -427,21 +491,24 @@ export function SettingsView({ onNotify }: SettingsViewProps) {
         maxWidthClass="max-w-md"
       >
         <div className="space-y-4">
-          <p className="text-sm text-[#475569]">
-            Restoring the official demo dataset will replace your profile, subjects, attendance history, weekly timetable, attendance threshold (75%), and planner preferences with the original sample data. This cannot be undone unless you export a backup first.
-          </p>
-          <div className="flex items-center justify-end gap-2">
+          <div className="flex items-start gap-3 rounded-lg bg-red-50/75 p-3.5 text-xs text-red-800">
+            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-red-600" aria-hidden="true" />
+            <p className="leading-relaxed">
+              Restoring the official demo dataset will replace your profile, subjects, attendance history, weekly timetable, attendance threshold (75%), and planner preferences with the original sample data. Export a JSON backup first if you want to keep your current records.
+            </p>
+          </div>
+          <div className="flex items-center justify-end gap-2.5">
             <button
               type="button"
               onClick={() => setResetModalOpen(false)}
-              className="rounded-md border border-[#E5E4DF] bg-white px-4 py-2 text-sm font-medium text-[#475569] hover:bg-[#F8F7F4]"
+              className="rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50"
             >
               Cancel
             </button>
             <button
               type="button"
               onClick={handleConfirmReset}
-              className="rounded-md bg-[#B91C1C] px-4 py-2 text-sm font-medium text-white hover:bg-[#991B1B]"
+              className="rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-700"
             >
               Reset to Demo Data
             </button>

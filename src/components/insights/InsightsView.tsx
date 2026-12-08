@@ -1,12 +1,21 @@
 import { useMemo } from 'react';
 import {
+  Activity,
+  AlertTriangle,
+  ArrowRight,
+  Award,
+  BarChart2,
+  TrendingDown,
+  TrendingUp,
+} from 'lucide-react';
+import {
+  Area,
   Bar,
   BarChart,
   CartesianGrid,
   Cell,
-  Legend,
+  ComposedChart,
   Line,
-  LineChart,
   ReferenceLine,
   ResponsiveContainer,
   Tooltip,
@@ -14,19 +23,160 @@ import {
   YAxis,
 } from 'recharts';
 import { useCampusPulse } from '../../hooks/useCampusPulse';
+import type { WeeklyTrendPoint } from '../../types/academic';
 import { formatPercentage } from '../../lib/attendance/engine';
-import { getProgressBarColor, StatusText } from '../ui/StatusText';
+import { getSemanticChartColor, StatusText } from '../ui/StatusText';
 
 interface InsightsViewProps {
   onSelectSubject: (subjectId: string) => void;
 }
 
+interface SubjectChartRow {
+  id: string;
+  code: string;
+  name: string;
+  percentage: number;
+  hasData: boolean;
+  attended: number;
+  missed: number;
+  conducted: number;
+  status: 'critical' | 'at_risk' | 'borderline' | 'safe' | 'no_data';
+  statusLabel: string;
+  requiredConsecutive: number | null;
+  maxMissable: number;
+  isRecoveryImpossible: boolean;
+  weeksToRecover: number | null;
+  explanation: string;
+}
+
+function SubjectComparisonTooltip({
+  active,
+  payload,
+  threshold,
+}: {
+  active?: boolean;
+  payload?: Array<{ payload: SubjectChartRow }>;
+  threshold: number;
+}) {
+  if (!active || !payload || payload.length === 0) return null;
+  const row = payload[0].payload;
+  const gap = row.percentage - threshold;
+
+  return (
+    <div className="rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs shadow-lg">
+      <div className="font-semibold text-slate-900">{row.name}</div>
+      <div className="font-mono text-[11px] text-slate-500">{row.code}</div>
+      <div className="mt-2 space-y-1">
+        <div className="flex items-center justify-between gap-4">
+          <span className="text-slate-500">Attendance</span>
+          <span className="font-mono font-semibold tabular-nums text-slate-900">
+            {row.hasData ? `${row.percentage.toFixed(1)}%` : 'No data'}
+          </span>
+        </div>
+        <div className="flex items-center justify-between gap-4">
+          <span className="text-slate-500">Classes</span>
+          <span className="font-mono tabular-nums text-slate-700">
+            {row.attended} / {row.conducted}
+          </span>
+        </div>
+        {row.hasData ? (
+          <div className="flex items-center justify-between gap-4 border-t border-slate-100 pt-1">
+            <span className="text-slate-500">vs {threshold}% goal</span>
+            <span
+              className={`font-mono font-semibold tabular-nums ${
+                gap < 0 ? 'text-red-600' : 'text-emerald-600'
+              }`}
+            >
+              {gap >= 0 ? '+' : ''}
+              {gap.toFixed(1)}%
+            </span>
+          </div>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+function VolumeTooltip({
+  active,
+  payload,
+}: {
+  active?: boolean;
+  payload?: Array<{ payload: SubjectChartRow }>;
+}) {
+  if (!active || !payload || payload.length === 0) return null;
+  const row = payload[0].payload;
+
+  return (
+    <div className="rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs shadow-lg">
+      <div className="font-semibold text-slate-900">{row.name}</div>
+      <div className="mt-1.5 space-y-1">
+        <div className="flex items-center justify-between gap-4">
+          <span className="text-slate-500">Attended</span>
+          <span className="font-mono font-semibold tabular-nums text-[#4F46E5]">
+            {row.attended}
+          </span>
+        </div>
+        <div className="flex items-center justify-between gap-4">
+          <span className="text-slate-500">Missed</span>
+          <span className="font-mono font-semibold tabular-nums text-red-600">
+            {row.missed}
+          </span>
+        </div>
+        <div className="flex items-center justify-between gap-4 border-t border-slate-100 pt-1">
+          <span className="text-slate-500">Total conducted</span>
+          <span className="font-mono font-semibold tabular-nums text-slate-900">
+            {row.conducted}
+          </span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function WeeklyTrendTooltip({
+  active,
+  payload,
+}: {
+  active?: boolean;
+  payload?: Array<{ payload: WeeklyTrendPoint }>;
+}) {
+  if (!active || !payload || payload.length === 0) return null;
+  const pt = payload[0].payload;
+
+  return (
+    <div className="rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs shadow-lg">
+      <div className="font-semibold text-slate-900">{pt.weekLabel}</div>
+      <div className="mt-1.5 space-y-1">
+        <div className="flex items-center justify-between gap-4">
+          <span className="text-slate-500">Cumulative</span>
+          <span className="font-mono font-semibold tabular-nums text-[#4F46E5]">
+            {pt.cumulativePercentage.toFixed(1)}%
+          </span>
+        </div>
+        <div className="flex items-center justify-between gap-4">
+          <span className="text-slate-500">Weekly rate</span>
+          <span className="font-mono font-semibold tabular-nums text-blue-600">
+            {pt.weeklyPercentage.toFixed(1)}%
+          </span>
+        </div>
+        <div className="flex items-center justify-between gap-4 border-t border-slate-100 pt-1 text-[11px] text-slate-500">
+          <span>Session counts</span>
+          <span className="font-mono tabular-nums">
+            {pt.attended} attended · {pt.missed} missed
+          </span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function InsightsView({ onSelectSubject }: InsightsViewProps) {
-  const { state, summary, subjectMetricsMap, weeklyTrends } = useCampusPulse();
+  const { state, summary, subjectMetricsMap, recommendations, weeklyTrends } = useCampusPulse();
   const { subjects, settings } = state;
   const threshold = settings.attendanceThreshold;
 
-  const subjectChartData = useMemo(() => {
+  const subjectChartData = useMemo<SubjectChartRow[]>(() => {
     return subjects
       .map((sub) => {
         const m = subjectMetricsMap.get(sub.id)!;
@@ -74,56 +224,90 @@ export function InsightsView({ onSelectSubject }: InsightsViewProps) {
     };
   }, [weeklyTrends]);
 
+  const topRecommendations = useMemo(() => recommendations.slice(0, 4), [recommendations]);
+
   return (
-    <div className="space-y-8">
+    <div className="space-y-7">
       <div>
-        <h1 className="text-2xl font-semibold text-[#0F172A]">Academic Insights</h1>
-        <p className="mt-1 text-sm text-[#475569]">
-          Subject comparisons, attended versus missed distributions, weekly trends, and risk breakdown against your {threshold}% threshold.
+        <h1 className="text-2xl font-bold text-slate-900">Academic Insights</h1>
+        <p className="mt-1 text-sm text-slate-600">
+          Subject comparisons, lecture distributions, weekly attendance trends, and recovery math against your {threshold}% target.
         </p>
       </div>
 
-      {/* Insight Summary Strip */}
-      <section className="grid grid-cols-1 divide-y divide-[#E5E4DF] rounded-lg border border-[#E5E4DF] bg-white sm:grid-cols-2 sm:divide-y-0 lg:grid-cols-4 lg:divide-x">
-        <div className="p-5 sm:border-b sm:border-[#E5E4DF] lg:border-b-0">
-          <div className="text-xs font-medium text-[#64748B]">Strongest Subject</div>
-          <div className="mt-2 font-mono text-xl font-semibold tabular-nums text-[#0F766E]">
+      {/* Insight Summary Cards */}
+      <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="rounded-xl border border-slate-200/80 bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-semibold text-slate-500">Strongest Subject</span>
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600">
+              <Award className="h-4 w-4" aria-hidden="true" />
+            </span>
+          </div>
+          <div className="mt-3 font-mono text-2xl font-semibold tabular-nums text-emerald-600">
             {highestSubject ? `${highestSubject.percentage.toFixed(1)}%` : '—'}
           </div>
-          <p className="mt-1 text-xs text-[#475569] truncate">
+          <p className="mt-1 truncate text-xs text-slate-600">
             {highestSubject ? `${highestSubject.code} · ${highestSubject.name}` : 'No data yet'}
           </p>
         </div>
 
-        <div className="p-5 sm:border-b sm:border-l sm:border-[#E5E4DF] lg:border-b-0 lg:border-l-0">
-          <div className="text-xs font-medium text-[#64748B]">Highest Risk Subject</div>
-          <div className="mt-2 font-mono text-xl font-semibold tabular-nums text-[#B91C1C]">
+        <div className="rounded-xl border border-slate-200/80 bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-semibold text-slate-500">Highest Risk Subject</span>
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-red-50 text-red-600">
+              <AlertTriangle className="h-4 w-4" aria-hidden="true" />
+            </span>
+          </div>
+          <div
+            className={`mt-3 font-mono text-2xl font-semibold tabular-nums ${
+              lowestSubject && lowestSubject.percentage < threshold
+                ? 'text-red-600'
+                : 'text-slate-900'
+            }`}
+          >
             {lowestSubject ? `${lowestSubject.percentage.toFixed(1)}%` : '—'}
           </div>
-          <p className="mt-1 text-xs text-[#475569] truncate">
+          <p className="mt-1 truncate text-xs text-slate-600">
             {lowestSubject ? `${lowestSubject.code} · ${lowestSubject.name}` : 'No data yet'}
           </p>
         </div>
 
-        <div className="p-5">
-          <div className="text-xs font-medium text-[#64748B]">Attended vs. Missed</div>
-          <div className="mt-2 font-mono text-xl font-semibold tabular-nums text-[#0F172A]">
-            {summary.totalAttended}{' '}
-            <span className="text-sm font-normal text-[#64748B]">/ {summary.totalMissed}</span>
+        <div className="rounded-xl border border-slate-200/80 bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-semibold text-slate-500">Attended vs. Missed</span>
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#EEF2FF] text-[#4F46E5]">
+              <BarChart2 className="h-4 w-4" aria-hidden="true" />
+            </span>
           </div>
-          <p className="mt-1 text-xs text-[#475569] tabular-nums">
+          <div className="mt-3 font-mono text-2xl font-semibold tabular-nums text-slate-900">
+            {summary.totalAttended}{' '}
+            <span className="text-base font-normal text-slate-400">/ {summary.totalMissed}</span>
+          </div>
+          <p className="mt-1 text-xs text-slate-600 tabular-nums">
             {summary.totalConducted > 0
-              ? `${((summary.totalMissed / summary.totalConducted) * 100).toFixed(1)}% absence rate overall`
+              ? `${((summary.totalMissed / summary.totalConducted) * 100).toFixed(1)}% overall absence rate`
               : 'No classes recorded'}
           </p>
         </div>
 
-        <div className="p-5 sm:border-l sm:border-[#E5E4DF] lg:border-l-0">
-          <div className="text-xs font-medium text-[#64748B]">Latest Week Velocity</div>
-          <div className="mt-2 font-mono text-xl font-semibold tabular-nums text-[#0F172A]">
+        <div className="rounded-xl border border-slate-200/80 bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-semibold text-slate-500">Latest Week Velocity</span>
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-50 text-blue-600">
+              {recentMomentum && recentMomentum.delta < 0 ? (
+                <TrendingDown className="h-4 w-4 text-amber-600" aria-hidden="true" />
+              ) : recentMomentum && recentMomentum.delta > 0 ? (
+                <TrendingUp className="h-4 w-4 text-emerald-600" aria-hidden="true" />
+              ) : (
+                <Activity className="h-4 w-4" aria-hidden="true" />
+              )}
+            </span>
+          </div>
+          <div className="mt-3 font-mono text-2xl font-semibold tabular-nums text-slate-900">
             {recentMomentum ? `${recentMomentum.latestPct.toFixed(1)}%` : '—'}
           </div>
-          <p className="mt-1 text-xs text-[#475569] tabular-nums">
+          <p className="mt-1 text-xs text-slate-600 tabular-nums">
             {recentMomentum
               ? `${recentMomentum.delta >= 0 ? '+' : ''}${recentMomentum.delta.toFixed(1)}% vs prior week (${recentMomentum.latestWeek})`
               : 'Requires at least 2 weeks of logs'}
@@ -134,18 +318,23 @@ export function InsightsView({ onSelectSubject }: InsightsViewProps) {
       {/* Two-Column Chart Grid */}
       <section className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         {/* Subject Attendance Comparison */}
-        <div className="rounded-lg border border-[#E5E4DF] bg-white">
-          <div className="border-b border-[#E5E4DF] px-6 py-4">
-            <h2 className="text-sm font-semibold text-[#0F172A]">
-              Subject Attendance Comparison
-            </h2>
-            <p className="text-xs text-[#64748B]">
-              Sorted from lowest to highest relative to the {threshold}% threshold line
-            </p>
+        <div className="rounded-xl border border-slate-200/80 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200/80 px-6 py-4">
+            <div>
+              <h2 className="text-sm font-semibold text-slate-900">
+                Subject Attendance Comparison
+              </h2>
+              <p className="text-xs text-slate-500">
+                Sorted lowest to highest against the {threshold}% threshold
+              </p>
+            </div>
+            <span className="font-mono text-xs text-amber-700 tabular-nums">
+              Goal {threshold}%
+            </span>
           </div>
-          <div className="p-6">
+          <div className="p-5 sm:p-6">
             {subjectChartData.length === 0 ? (
-              <div className="flex h-64 items-center justify-center text-xs text-[#64748B]">
+              <div className="flex h-64 items-center justify-center rounded-lg bg-slate-50 text-xs text-slate-500">
                 Add subjects to compare attendance percentages.
               </div>
             ) : (
@@ -154,52 +343,40 @@ export function InsightsView({ onSelectSubject }: InsightsViewProps) {
                   <BarChart
                     data={subjectChartData}
                     layout="vertical"
-                    margin={{ top: 8, right: 20, left: 6, bottom: 8 }}
+                    margin={{ top: 6, right: 20, left: 4, bottom: 6 }}
                   >
-                    <CartesianGrid strokeDasharray="3 3" stroke="#E5E4DF" horizontal={false} />
+                    <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" horizontal={false} />
                     <XAxis
                       type="number"
                       domain={[0, 100]}
                       tickFormatter={(v) => `${v}%`}
                       tick={{ fontSize: 12, fill: '#64748B' }}
-                      axisLine={{ stroke: '#E5E4DF' }}
+                      axisLine={{ stroke: '#E2E8F0' }}
                       tickLine={false}
                     />
                     <YAxis
                       type="category"
                       dataKey="code"
-                      width={60}
-                      tick={{ fontSize: 12, fill: '#0F172A' }}
+                      width={62}
+                      tick={{ fontSize: 12, fill: '#0F172A', fontWeight: 500 }}
                       axisLine={false}
                       tickLine={false}
                     />
                     <Tooltip
-                      contentStyle={{
-                        backgroundColor: '#FFFFFF',
-                        borderColor: '#E5E4DF',
-                        borderRadius: '6px',
-                        fontSize: '12px',
-                      }}
-                      formatter={(value, _name, item) => {
-                        const row = item?.payload as
-                          | { attended: number; conducted: number; name: string }
-                          | undefined;
-                        return [
-                          `${Number(value ?? 0).toFixed(1)}% (${row?.attended ?? 0}/${row?.conducted ?? 0})`,
-                          row?.name ?? 'Attendance',
-                        ];
-                      }}
+                      cursor={{ fill: '#F8FAFC' }}
+                      content={<SubjectComparisonTooltip threshold={threshold} />}
                     />
                     <ReferenceLine
                       x={threshold}
-                      stroke="#B45309"
+                      stroke="#D97706"
                       strokeDasharray="4 4"
+                      strokeWidth={1.5}
                     />
-                    <Bar dataKey="percentage" radius={[0, 4, 4, 0]} barSize={22}>
+                    <Bar dataKey="percentage" radius={[0, 6, 6, 0]} barSize={20}>
                       {subjectChartData.map((entry) => (
                         <Cell
                           key={entry.id}
-                          fill={getProgressBarColor(entry.status)}
+                          fill={getSemanticChartColor(entry.status)}
                         />
                       ))}
                     </Bar>
@@ -211,18 +388,30 @@ export function InsightsView({ onSelectSubject }: InsightsViewProps) {
         </div>
 
         {/* Attended vs Missed Classes */}
-        <div className="rounded-lg border border-[#E5E4DF] bg-white">
-          <div className="border-b border-[#E5E4DF] px-6 py-4">
-            <h2 className="text-sm font-semibold text-[#0F172A]">
-              Classes Attended vs. Missed
-            </h2>
-            <p className="text-xs text-[#64748B]">
-              Total lecture volume breakdown across enrolled subjects
-            </p>
+        <div className="rounded-xl border border-slate-200/80 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200/80 px-6 py-4">
+            <div>
+              <h2 className="text-sm font-semibold text-slate-900">
+                Classes Attended vs. Missed
+              </h2>
+              <p className="text-xs text-slate-500">
+                Lecture volume breakdown across enrolled courses
+              </p>
+            </div>
+            <div className="flex items-center gap-3 text-xs text-slate-600">
+              <span className="inline-flex items-center gap-1.5">
+                <span className="h-2 w-2 rounded-xs bg-[#4F46E5]" aria-hidden="true" />
+                <span>Attended</span>
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="h-2 w-2 rounded-xs bg-[#F87171]" aria-hidden="true" />
+                <span>Missed</span>
+              </span>
+            </div>
           </div>
-          <div className="p-6">
+          <div className="p-5 sm:p-6">
             {subjectChartData.length === 0 ? (
-              <div className="flex h-64 items-center justify-center text-xs text-[#64748B]">
+              <div className="flex h-64 items-center justify-center rounded-lg bg-slate-50 text-xs text-slate-500">
                 Add subjects to inspect attended vs. missed counts.
               </div>
             ) : (
@@ -230,13 +419,13 @@ export function InsightsView({ onSelectSubject }: InsightsViewProps) {
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart
                     data={subjectChartData}
-                    margin={{ top: 8, right: 12, left: -16, bottom: 8 }}
+                    margin={{ top: 8, right: 12, left: -16, bottom: 4 }}
                   >
-                    <CartesianGrid strokeDasharray="3 3" stroke="#E5E4DF" vertical={false} />
+                    <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" vertical={false} />
                     <XAxis
                       dataKey="code"
-                      tick={{ fontSize: 12, fill: '#0F172A' }}
-                      axisLine={{ stroke: '#E5E4DF' }}
+                      tick={{ fontSize: 12, fill: '#0F172A', fontWeight: 500 }}
+                      axisLine={{ stroke: '#E2E8F0' }}
                       tickLine={false}
                     />
                     <YAxis
@@ -245,29 +434,21 @@ export function InsightsView({ onSelectSubject }: InsightsViewProps) {
                       axisLine={false}
                       tickLine={false}
                     />
-                    <Tooltip
-                      contentStyle={{
-                        backgroundColor: '#FFFFFF',
-                        borderColor: '#E5E4DF',
-                        borderRadius: '6px',
-                        fontSize: '12px',
-                      }}
-                    />
-                    <Legend wrapperStyle={{ fontSize: '12px' }} />
+                    <Tooltip cursor={{ fill: '#F8FAFC' }} content={<VolumeTooltip />} />
                     <Bar
                       dataKey="attended"
                       name="Attended"
                       stackId="lectures"
-                      fill="#0F766E"
-                      barSize={28}
+                      fill="#4F46E5"
+                      barSize={26}
                     />
                     <Bar
                       dataKey="missed"
                       name="Missed"
                       stackId="lectures"
-                      fill="#DC2626"
-                      radius={[4, 4, 0, 0]}
-                      barSize={28}
+                      fill="#F87171"
+                      radius={[5, 5, 0, 0]}
+                      barSize={26}
                     />
                   </BarChart>
                 </ResponsiveContainer>
@@ -278,32 +459,54 @@ export function InsightsView({ onSelectSubject }: InsightsViewProps) {
       </section>
 
       {/* Weekly Performance Trend */}
-      <section className="rounded-lg border border-[#E5E4DF] bg-white">
-        <div className="border-b border-[#E5E4DF] px-6 py-4">
-          <h2 className="text-sm font-semibold text-[#0F172A]">
-            Weekly Attendance Consistency
-          </h2>
-          <p className="text-xs text-[#64748B]">
-            Comparing individual week attendance rates against cumulative semester trajectory
-          </p>
+      <section className="rounded-xl border border-slate-200/80 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200/80 px-6 py-4">
+          <div>
+            <h2 className="text-sm font-semibold text-slate-900">
+              Weekly Attendance Consistency
+            </h2>
+            <p className="text-xs text-slate-500">
+              Individual week performance compared against cumulative semester trajectory
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-4 text-xs text-slate-600">
+            <span className="inline-flex items-center gap-1.5">
+              <span className="h-2 w-2 rounded-full bg-[#4F46E5]" aria-hidden="true" />
+              <span>Cumulative</span>
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="h-0.5 w-3 border-t-2 border-dashed border-[#2563EB]" aria-hidden="true" />
+              <span>Weekly Rate</span>
+            </span>
+            <span className="inline-flex items-center gap-1.5 text-amber-700">
+              <span className="h-0.5 w-3 border-t-2 border-dashed border-amber-500" aria-hidden="true" />
+              <span>{threshold}% Goal</span>
+            </span>
+          </div>
         </div>
-        <div className="p-6">
+        <div className="p-5 sm:p-6">
           {weeklyTrends.length === 0 ? (
-            <div className="flex h-60 items-center justify-center text-xs text-[#64748B]">
+            <div className="flex h-64 items-center justify-center rounded-lg bg-slate-50 text-xs text-slate-500">
               Log dated classes to view weekly performance consistency.
             </div>
           ) : (
-            <div className="h-60 w-full">
+            <div className="h-64 w-full">
               <ResponsiveContainer width="100%" height="100%">
-                <LineChart
+                <ComposedChart
                   data={weeklyTrends}
                   margin={{ top: 10, right: 16, left: -16, bottom: 0 }}
                 >
-                  <CartesianGrid strokeDasharray="3 3" stroke="#E5E4DF" vertical={false} />
+                  <defs>
+                    <linearGradient id="insightsCumulativeFill" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor="#4F46E5" stopOpacity={0.14} />
+                      <stop offset="95%" stopColor="#4F46E5" stopOpacity={0.01} />
+                    </linearGradient>
+                  </defs>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" vertical={false} />
                   <XAxis
                     dataKey="weekLabel"
                     tick={{ fontSize: 12, fill: '#64748B' }}
-                    axisLine={{ stroke: '#E5E4DF' }}
+                    axisLine={{ stroke: '#E2E8F0' }}
                     tickLine={false}
                   />
                   <YAxis
@@ -313,63 +516,108 @@ export function InsightsView({ onSelectSubject }: InsightsViewProps) {
                     axisLine={false}
                     tickLine={false}
                   />
-                  <Tooltip
-                    contentStyle={{
-                      backgroundColor: '#FFFFFF',
-                      borderColor: '#E5E4DF',
-                      borderRadius: '6px',
-                      fontSize: '12px',
-                    }}
-                    formatter={(value, name) => [
-                      `${Number(value ?? 0).toFixed(1)}%`,
-                      name === 'cumulativePercentage' ? 'Cumulative' : 'Weekly Rate',
-                    ]}
-                  />
-                  <Legend wrapperStyle={{ fontSize: '12px' }} />
+                  <Tooltip content={<WeeklyTrendTooltip />} />
                   <ReferenceLine
                     y={threshold}
-                    stroke="#B45309"
+                    stroke="#D97706"
                     strokeDasharray="4 4"
+                    strokeWidth={1.5}
                   />
-                  <Line
+                  <Area
                     type="monotone"
                     dataKey="cumulativePercentage"
                     name="Cumulative"
-                    stroke="#0F766E"
+                    stroke="#4F46E5"
                     strokeWidth={2.5}
-                    dot={{ r: 3, fill: '#0F766E' }}
+                    fill="url(#insightsCumulativeFill)"
+                    dot={{ r: 3.5, fill: '#4F46E5', stroke: '#FFFFFF', strokeWidth: 1.5 }}
+                    activeDot={{ r: 5, fill: '#4F46E5', stroke: '#FFFFFF', strokeWidth: 2 }}
                   />
                   <Line
                     type="monotone"
                     dataKey="weeklyPercentage"
                     name="Weekly Rate"
-                    stroke="#475569"
+                    stroke="#2563EB"
                     strokeWidth={1.75}
                     strokeDasharray="4 3"
-                    dot={{ r: 3, fill: '#475569' }}
+                    dot={{ r: 3, fill: '#2563EB', stroke: '#FFFFFF', strokeWidth: 1.5 }}
+                    activeDot={{ r: 4.5, fill: '#2563EB', stroke: '#FFFFFF', strokeWidth: 2 }}
                   />
-                </LineChart>
+                </ComposedChart>
               </ResponsiveContainer>
             </div>
           )}
         </div>
       </section>
 
+      {/* Strategic Recommendations Grid */}
+      {topRecommendations.length > 0 ? (
+        <section className="space-y-3">
+          <div className="flex items-baseline justify-between gap-2">
+            <div>
+              <h2 className="text-sm font-semibold text-slate-900">
+                Actionable Attendance Priorities
+              </h2>
+              <p className="text-xs text-slate-500">
+                Highest-leverage actions ranked by urgency
+              </p>
+            </div>
+            <span className="font-mono text-xs tabular-nums text-slate-500">
+              Top {topRecommendations.length} of {recommendations.length}
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            {topRecommendations.map((rec) => (
+              <div
+                key={rec.id}
+                className="flex flex-col justify-between rounded-xl border border-slate-200/80 bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-colors hover:border-slate-300"
+              >
+                <div>
+                  <div className="flex items-center justify-between gap-2 text-xs">
+                    <StatusText status={rec.severity} label={rec.category} />
+                    <span className="font-mono tabular-nums text-slate-500">
+                      {rec.subjectCode} · {formatPercentage(rec.metrics.percentage)}
+                    </span>
+                  </div>
+                  <h3 className="mt-2 text-sm font-semibold text-slate-900">{rec.title}</h3>
+                  <p className="mt-1.5 text-xs leading-relaxed text-slate-600">{rec.detail}</p>
+                </div>
+
+                <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3">
+                  <span className="text-xs font-medium text-slate-500">
+                    {rec.metrics.shortAction}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => onSelectSubject(rec.subjectId)}
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-[#4F46E5] hover:text-[#4338CA] whitespace-nowrap"
+                  >
+                    <span>Simulate</span>
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      ) : null}
+
       {/* Risk & Recovery Matrix */}
-      <section className="rounded-lg border border-[#E5E4DF] bg-white">
-        <div className="border-b border-[#E5E4DF] px-6 py-4">
-          <h2 className="text-sm font-semibold text-[#0F172A]">
+      <section className="rounded-xl border border-slate-200/80 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+        <div className="border-b border-slate-200/80 px-6 py-4">
+          <h2 className="text-sm font-semibold text-slate-900">
             Risk &amp; Recovery Matrix
           </h2>
-          <p className="text-xs text-[#64748B]">
-            Detailed mathematical breakdown of recovery requirements and safe absence allowances
+          <p className="text-xs text-slate-500">
+            Exact recovery counts and safe absence allowances across all courses
           </p>
         </div>
 
         <div className="overflow-x-auto">
           <table className="w-full min-w-[780px] border-collapse text-left text-sm">
             <thead>
-              <tr className="border-b border-[#E5E4DF] bg-[#F8F7F4]/60 text-xs font-medium text-[#64748B]">
+              <tr className="border-b border-slate-200/80 bg-slate-50/80 text-xs font-semibold text-slate-500">
                 <th className="px-6 py-3">Subject</th>
                 <th className="px-4 py-3 text-right">Current</th>
                 <th className="px-4 py-3 text-right">Gap vs. {threshold}%</th>
@@ -379,7 +627,7 @@ export function InsightsView({ onSelectSubject }: InsightsViewProps) {
                 <th className="px-6 py-3">Summary Explanation</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#E5E4DF]">
+            <tbody className="divide-y divide-slate-100">
               {subjectChartData.map((row) => {
                 const metrics = subjectMetricsMap.get(row.id)!;
                 const gapText =
@@ -388,23 +636,23 @@ export function InsightsView({ onSelectSubject }: InsightsViewProps) {
                     : `${metrics.deficitFromThreshold >= 0 ? '+' : ''}${metrics.deficitFromThreshold.toFixed(1)}%`;
 
                 return (
-                  <tr key={row.id} className="hover:bg-[#F8F7F4]/60">
+                  <tr key={row.id} className="transition-colors hover:bg-slate-50/90">
                     <td className="px-6 py-3.5">
                       <button
                         type="button"
                         onClick={() => onSelectSubject(row.id)}
-                        className="text-left font-medium text-[#0F172A] hover:text-[#0F766E]"
+                        className="text-left font-semibold text-slate-900 hover:text-[#4F46E5]"
                       >
                         {row.name}
                       </button>
-                      <div className="font-mono text-xs text-[#64748B]">{row.code}</div>
+                      <div className="font-mono text-xs text-slate-500">{row.code}</div>
                     </td>
-                    <td className="px-4 py-3.5 text-right font-mono text-sm font-semibold tabular-nums text-[#0F172A]">
+                    <td className="px-4 py-3.5 text-right font-mono text-sm font-semibold tabular-nums text-slate-900">
                       {formatPercentage(metrics.percentage)}
                     </td>
                     <td
-                      className={`px-4 py-3.5 text-right font-mono text-xs tabular-nums ${
-                        metrics.deficitFromThreshold < 0 ? 'text-[#B91C1C]' : 'text-[#0F766E]'
+                      className={`px-4 py-3.5 text-right font-mono text-xs font-semibold tabular-nums ${
+                        metrics.deficitFromThreshold < 0 ? 'text-red-600' : 'text-emerald-600'
                       }`}
                     >
                       {gapText}
@@ -412,15 +660,15 @@ export function InsightsView({ onSelectSubject }: InsightsViewProps) {
                     <td className="px-4 py-3.5">
                       <StatusText status={metrics.status} label={metrics.statusLabel} />
                     </td>
-                    <td className="px-4 py-3.5 text-right font-mono text-xs tabular-nums text-[#0F172A]">
+                    <td className="px-4 py-3.5 text-right font-mono text-xs font-medium tabular-nums text-slate-900">
                       {metrics.isRecoveryImpossible
                         ? 'Impossible'
                         : metrics.requiredConsecutive ?? 0}
                     </td>
-                    <td className="px-4 py-3.5 text-right font-mono text-xs tabular-nums text-[#0F172A]">
+                    <td className="px-4 py-3.5 text-right font-mono text-xs font-medium tabular-nums text-slate-900">
                       {metrics.maxMissable}
                     </td>
-                    <td className="px-6 py-3.5 text-xs text-[#475569] max-w-md leading-relaxed">
+                    <td className="max-w-md px-6 py-3.5 text-xs leading-relaxed text-slate-600">
                       {metrics.explanation}
                     </td>
                   </tr>

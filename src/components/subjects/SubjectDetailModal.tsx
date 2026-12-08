@@ -1,11 +1,12 @@
-import React, { useEffect, useState } from 'react';
-import { Check, RotateCcw, Trash2, X } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { ArrowRight, Check, RotateCcw, SlidersHorizontal, Trash2, X } from 'lucide-react';
 import { useCampusPulse } from '../../hooks/useCampusPulse';
 import {
   formatPercentage,
   simulateFutureAttendance,
 } from '../../lib/attendance/engine';
 import { Modal } from '../ui/Modal';
+import { AttendanceProgressBar } from '../ui/AttendanceProgressBar';
 import { StatusText } from '../ui/StatusText';
 
 interface SubjectDetailModalProps {
@@ -72,57 +73,74 @@ export function SubjectDetailModal({
     >
       <div className="space-y-6">
         {/* Current Standing Summary */}
-        <div className="grid grid-cols-2 gap-4 rounded-md bg-[#F8F7F4] p-4 sm:grid-cols-4">
-          <div>
-            <div className="text-xs text-[#64748B]">Attendance</div>
-            <div className="mt-1 font-mono text-xl font-semibold tabular-nums text-[#0F172A]">
-              {formatPercentage(metrics.percentage)}
+        <div className="space-y-4 rounded-xl bg-slate-50 p-4 sm:p-5">
+          <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+            <div>
+              <div className="text-xs font-medium text-slate-500">Attendance</div>
+              <div className="mt-1 font-mono text-2xl font-semibold tabular-nums text-slate-900">
+                {formatPercentage(metrics.percentage)}
+              </div>
+            </div>
+            <div>
+              <div className="text-xs font-medium text-slate-500">Record</div>
+              <div className="mt-1 font-mono text-2xl font-semibold tabular-nums text-slate-900">
+                {metrics.attended}
+                <span className="text-base font-normal text-slate-400">/{metrics.conducted}</span>
+              </div>
+            </div>
+            <div>
+              <div className="text-xs font-medium text-slate-500">Standing</div>
+              <div className="mt-2">
+                <StatusText status={metrics.status} label={metrics.statusLabel} />
+              </div>
+            </div>
+            <div>
+              <div className="text-xs font-medium text-slate-500">
+                {metrics.requiredConsecutive && metrics.requiredConsecutive > 0
+                  ? 'Recovery Needed'
+                  : 'Safe Allowance'}
+              </div>
+              <div className="mt-1 font-mono text-2xl font-semibold tabular-nums text-slate-900">
+                {metrics.isRecoveryImpossible
+                  ? 'N/A'
+                  : metrics.requiredConsecutive && metrics.requiredConsecutive > 0
+                    ? `+${metrics.requiredConsecutive}`
+                    : metrics.maxMissable}
+              </div>
             </div>
           </div>
-          <div>
-            <div className="text-xs text-[#64748B]">Record</div>
-            <div className="mt-1 font-mono text-xl font-semibold tabular-nums text-[#0F172A]">
-              {metrics.attended}/{metrics.conducted}
-            </div>
-          </div>
-          <div>
-            <div className="text-xs text-[#64748B]">Status</div>
-            <div className="mt-1.5">
-              <StatusText status={metrics.status} label={metrics.statusLabel} />
-            </div>
-          </div>
-          <div>
-            <div className="text-xs text-[#64748B]">
-              {metrics.requiredConsecutive && metrics.requiredConsecutive > 0
-                ? 'Recovery Needed'
-                : 'Absence Allowance'}
-            </div>
-            <div className="mt-1 font-mono text-xl font-semibold tabular-nums text-[#0F172A]">
-              {metrics.isRecoveryImpossible
-                ? 'N/A'
-                : metrics.requiredConsecutive && metrics.requiredConsecutive > 0
-                  ? `+${metrics.requiredConsecutive}`
-                  : metrics.maxMissable}
-            </div>
-          </div>
-        </div>
 
-        {/* Mathematical Explanation */}
-        <div className="space-y-1">
-          <h3 className="text-xs font-semibold text-[#0F172A]">Attendance Analysis</h3>
-          <p className="text-sm leading-relaxed text-[#475569]">{metrics.explanation}</p>
+          <div className="space-y-1.5">
+            <AttendanceProgressBar
+              percentage={metrics.percentage}
+              threshold={threshold}
+              status={metrics.status}
+              heightClass="h-2"
+            />
+            <div className="flex items-center justify-between text-[11px] text-slate-500 tabular-nums">
+              <span>{metrics.missed} missed total</span>
+              <span>Target requirement: {threshold}%</span>
+            </div>
+          </div>
+
+          <p className="border-t border-slate-200/80 pt-3 text-xs leading-relaxed text-slate-600">
+            {metrics.explanation}
+          </p>
         </div>
 
         {/* Interactive What-If Predictor */}
-        <div className="border-t border-[#E5E4DF] pt-5">
+        <div className="border-t border-slate-200/80 pt-5">
           <div className="flex items-center justify-between gap-2">
-            <div>
-              <h3 className="text-sm font-semibold text-[#0F172A]">
-                What-If Scenario Simulator
-              </h3>
-              <p className="text-xs text-[#64748B]">
-                Test how upcoming attended or missed lectures change your percentage
-              </p>
+            <div className="flex items-center gap-2">
+              <SlidersHorizontal className="h-4 w-4 text-[#4F46E5]" aria-hidden="true" />
+              <div>
+                <h3 className="text-sm font-semibold text-slate-900">
+                  What-If Scenario Simulator
+                </h3>
+                <p className="text-xs text-slate-500">
+                  Preview how upcoming attended or missed classes shift your percentage
+                </p>
+              </div>
             </div>
             {simAttend > 0 || simMiss > 0 ? (
               <button
@@ -131,7 +149,7 @@ export function SubjectDetailModal({
                   setSimAttend(0);
                   setSimMiss(0);
                 }}
-                className="inline-flex items-center gap-1 text-xs font-medium text-[#64748B] hover:text-[#0F172A]"
+                className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-slate-500 hover:bg-slate-100 hover:text-slate-900"
               >
                 <RotateCcw className="h-3 w-3" />
                 <span>Reset</span>
@@ -140,12 +158,12 @@ export function SubjectDetailModal({
           </div>
 
           <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div>
+            <div className="rounded-lg border border-slate-200/80 bg-white p-3.5">
               <div className="flex items-center justify-between text-xs">
-                <label htmlFor="sim-attend" className="font-medium text-[#0F172A]">
+                <label htmlFor="sim-attend" className="font-medium text-slate-700">
                   Attend next classes
                 </label>
-                <span className="font-mono font-semibold tabular-nums text-[#0F766E]">
+                <span className="font-mono font-semibold tabular-nums text-[#4F46E5]">
                   +{simAttend}
                 </span>
               </div>
@@ -156,16 +174,16 @@ export function SubjectDetailModal({
                 max={20}
                 value={simAttend}
                 onChange={(e) => setSimAttend(Number(e.target.value))}
-                className="mt-2 w-full accent-[#0F766E]"
+                className="mt-2.5 w-full accent-[#4F46E5]"
               />
             </div>
 
-            <div>
+            <div className="rounded-lg border border-slate-200/80 bg-white p-3.5">
               <div className="flex items-center justify-between text-xs">
-                <label htmlFor="sim-miss" className="font-medium text-[#0F172A]">
+                <label htmlFor="sim-miss" className="font-medium text-slate-700">
                   Miss next classes
                 </label>
-                <span className="font-mono font-semibold tabular-nums text-[#B91C1C]">
+                <span className="font-mono font-semibold tabular-nums text-red-600">
                   +{simMiss}
                 </span>
               </div>
@@ -176,36 +194,48 @@ export function SubjectDetailModal({
                 max={15}
                 value={simMiss}
                 onChange={(e) => setSimMiss(Number(e.target.value))}
-                className="mt-2 w-full accent-[#B91C1C]"
+                className="mt-2.5 w-full accent-red-600"
               />
             </div>
           </div>
 
-          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-md bg-[#F8F7F4] px-4 py-3 text-xs">
-            <div className="text-[#475569]">
-              Projected:{' '}
-              <span className="font-mono font-semibold tabular-nums text-[#0F172A]">
-                {simulated.attended}/{simulated.conducted} ({formatPercentage(simulated.percentage)})
-              </span>
+          <div className="mt-3 space-y-2.5 rounded-lg bg-[#EEF2FF]/60 px-4 py-3 text-xs">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5 text-slate-600">
+                <span>Projected:</span>
+                <span className="font-mono tabular-nums text-slate-500">
+                  {formatPercentage(metrics.percentage)}
+                </span>
+                <ArrowRight className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
+                <span className="font-mono font-semibold tabular-nums text-slate-900">
+                  {formatPercentage(simulated.percentage)} ({simulated.attended}/{simulated.conducted})
+                </span>
+              </div>
+              <div className="flex items-center gap-2">
+                <StatusText status={simulated.status} label={simulated.statusLabel} />
+                <span className="text-slate-300" aria-hidden="true">·</span>
+                <span className="text-slate-600">{simulated.shortAction}</span>
+              </div>
             </div>
-            <div className="flex items-center gap-2">
-              <StatusText status={simulated.status} label={simulated.statusLabel} />
-              <span className="text-[#CBD5E1]" aria-hidden="true">·</span>
-              <span className="text-[#475569]">{simulated.shortAction}</span>
-            </div>
+            <AttendanceProgressBar
+              percentage={simulated.percentage}
+              threshold={threshold}
+              status={simulated.status}
+              heightClass="h-1.5"
+            />
           </div>
         </div>
 
         {/* Log New Entry Inline */}
-        <div className="border-t border-[#E5E4DF] pt-5">
-          <h3 className="text-sm font-semibold text-[#0F172A]">Record Lecture</h3>
-          <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-12">
+        <div className="border-t border-slate-200/80 pt-5">
+          <h3 className="text-sm font-semibold text-slate-900">Record Lecture</h3>
+          <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-12">
             <input
               type="date"
               aria-label="Lecture date"
               value={logDate}
               onChange={(e) => setLogDate(e.target.value)}
-              className="rounded-md border border-[#E5E4DF] bg-white px-3 py-2 text-xs text-[#0F172A] tabular-nums focus:border-[#0F766E] focus:outline-none sm:col-span-4"
+              className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 tabular-nums focus:border-[#4F46E5] focus:ring-2 focus:ring-[#4F46E5]/15 focus:outline-none sm:col-span-4"
             />
             <input
               type="text"
@@ -214,13 +244,13 @@ export function SubjectDetailModal({
               onChange={(e) => setLogTopic(e.target.value)}
               placeholder="Optional topic or lab note"
               maxLength={140}
-              className="rounded-md border border-[#E5E4DF] bg-white px-3 py-2 text-xs text-[#0F172A] placeholder:text-[#94A3B8] focus:border-[#0F766E] focus:outline-none sm:col-span-4"
+              className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:border-[#4F46E5] focus:ring-2 focus:ring-[#4F46E5]/15 focus:outline-none sm:col-span-4"
             />
             <div className="grid grid-cols-2 gap-2 sm:col-span-4">
               <button
                 type="button"
                 onClick={() => handleRecord('attended')}
-                className="inline-flex items-center justify-center gap-1 rounded-md bg-[#0F766E] px-3 py-2 text-xs font-medium text-white hover:bg-[#115E59]"
+                className="inline-flex items-center justify-center gap-1 rounded-lg bg-[#4F46E5] px-3 py-2 text-xs font-semibold text-white hover:bg-[#4338CA] whitespace-nowrap"
               >
                 <Check className="h-3.5 w-3.5" />
                 <span>Attended</span>
@@ -228,7 +258,7 @@ export function SubjectDetailModal({
               <button
                 type="button"
                 onClick={() => handleRecord('missed')}
-                className="inline-flex items-center justify-center gap-1 rounded-md border border-[#FECACA] bg-[#FEF2F2] px-3 py-2 text-xs font-medium text-[#B91C1C] hover:bg-[#FEE2E2]"
+                className="inline-flex items-center justify-center gap-1 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs font-semibold text-red-700 hover:bg-red-100/80 whitespace-nowrap"
               >
                 <X className="h-3.5 w-3.5" />
                 <span>Missed</span>
@@ -238,47 +268,52 @@ export function SubjectDetailModal({
         </div>
 
         {/* Attendance History Table */}
-        <div className="border-t border-[#E5E4DF] pt-5">
+        <div className="border-t border-slate-200/80 pt-5">
           <div className="flex items-center justify-between">
-            <h3 className="text-sm font-semibold text-[#0F172A]">Attendance History</h3>
-            <span className="font-mono text-xs tabular-nums text-[#64748B]">
+            <h3 className="text-sm font-semibold text-slate-900">Attendance History</h3>
+            <span className="font-mono text-xs tabular-nums text-slate-500">
               {subject.history.length} {subject.history.length === 1 ? 'entry' : 'entries'}
             </span>
           </div>
 
           {subject.history.length === 0 ? (
-            <p className="mt-3 text-xs text-[#64748B]">
+            <div className="mt-3 rounded-lg bg-slate-50 px-4 py-6 text-center text-xs text-slate-500">
               No dated attendance records logged for this subject yet.
-            </p>
+            </div>
           ) : (
-            <div className="mt-3 max-h-60 overflow-y-auto rounded-md border border-[#E5E4DF]">
+            <div className="mt-3 max-h-64 overflow-y-auto rounded-lg border border-slate-200/80">
               <table className="w-full border-collapse text-left text-xs">
-                <thead className="sticky top-0 bg-[#F8F7F4] text-[#64748B]">
-                  <tr className="border-b border-[#E5E4DF]">
+                <thead className="sticky top-0 bg-slate-50 text-slate-500">
+                  <tr className="border-b border-slate-200/80">
                     <th className="px-3.5 py-2.5 font-medium">Date</th>
                     <th className="px-3.5 py-2.5 font-medium">Status</th>
                     <th className="px-3.5 py-2.5 font-medium">Topic / Note</th>
                     <th className="px-3.5 py-2.5 text-right font-medium">Remove</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#E5E4DF] bg-white">
+                <tbody className="divide-y divide-slate-100 bg-white">
                   {subject.history.map((entry) => (
-                    <tr key={entry.id} className="hover:bg-[#F8F7F4]/60">
-                      <td className="px-3.5 py-2.5 font-mono tabular-nums text-[#475569] whitespace-nowrap">
+                    <tr key={entry.id} className="hover:bg-slate-50/80">
+                      <td className="px-3.5 py-2.5 font-mono tabular-nums text-slate-600 whitespace-nowrap">
                         {entry.date}
                       </td>
                       <td className="px-3.5 py-2.5 whitespace-nowrap">
                         <span
-                          className={`font-medium ${
+                          className={`inline-flex items-center gap-1 font-semibold ${
                             entry.status === 'attended'
-                              ? 'text-[#0F766E]'
-                              : 'text-[#B91C1C]'
+                              ? 'text-emerald-700'
+                              : 'text-red-600'
                           }`}
                         >
-                          {entry.status === 'attended' ? 'Attended' : 'Missed'}
+                          {entry.status === 'attended' ? (
+                            <Check className="h-3 w-3" aria-hidden="true" />
+                          ) : (
+                            <X className="h-3 w-3" aria-hidden="true" />
+                          )}
+                          <span>{entry.status === 'attended' ? 'Attended' : 'Missed'}</span>
                         </span>
                       </td>
-                      <td className="px-3.5 py-2.5 text-[#475569]">
+                      <td className="px-3.5 py-2.5 text-slate-600">
                         {entry.topic || '—'}
                       </td>
                       <td className="px-3.5 py-2.5 text-right">
@@ -289,7 +324,7 @@ export function SubjectDetailModal({
                             onNotify(`Removed ${entry.date} record from ${subject.code}.`);
                           }}
                           aria-label={`Remove record from ${entry.date}`}
-                          className="inline-flex h-7 w-7 items-center justify-center rounded text-[#64748B] hover:bg-[#FEF2F2] hover:text-[#B91C1C]"
+                          className="inline-flex h-7 w-7 items-center justify-center rounded-md text-slate-400 hover:bg-red-50 hover:text-red-600"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                         </button>
