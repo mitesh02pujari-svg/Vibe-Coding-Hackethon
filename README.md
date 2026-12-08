@@ -1,125 +1,248 @@
-# CampusPulse
+# 🎓 CampusPulse
 
-**Chosen Vertical:** Campus  
-**Live Deployment URL:** `[Live URL Placeholder — Deploy to Vercel or Cloud Hosting]`
+### Smart Attendance Tracking & Academic Planning for Students
 
-CampusPulse is an intelligent campus attendance tracking, predictive recovery planning, and academic insights platform built for college students.
+<p align="center">
+  <a href="https://vibe-coding-hackethon.vercel.app/">
+    🚀 **Live Demo — Try CampusPulse**
+  </a>
+</p>
 
----
+CampusPulse is a student-focused attendance tracking and academic planning application designed to help college students monitor attendance, understand attendance trends, and plan their academic schedules more effectively.
 
-## Problem Statement
+It provides a centralized dashboard to track subject-wise attendance, identify attendance shortages, explore insights, and manage weekly schedules through a clean and responsive interface.
 
-Most university and engineering college students must maintain a strict minimum attendance threshold (typically 75% or 80%) per subject to remain eligible for final examinations. However, college ERP portals typically show only static, delayed percentages without answering the questions students actually need every morning:
+## 🌐 Live Application
 
-- *If I am below 75% in Signals and Systems, how many consecutive classes must I attend to become eligible again?*
-- *If I am at 81% in Mathematics, how many classes can I safely miss without dropping below the threshold?*
-- *Which upcoming lectures on my weekly timetable carry the highest academic risk right now?*
+**Live Demo:** https://vibe-coding-hackethon.vercel.app/
 
-Without clear predictive visibility, students frequently miscalculate recovery timelines and discover exam-eligibility shortages too late in the semester.
+**GitHub Repository:** https://github.com/mitesh02pujari-svg/Vibe-Coding-Hackethon
 
----
+## 🎯 Problem Statement
 
-## Target Audience
+Students often struggle to maintain the required attendance percentage across multiple subjects. Manual calculations make it difficult to understand how many lectures they can miss, how many they need to attend, and which subjects require immediate attention.
 
-- Undergraduate and postgraduate college students (engineering, sciences, management, and professional programs) subject to per-course attendance mandates.
-- Student mentors and class representatives monitoring semester attendance pacing.
+CampusPulse aims to simplify this process by providing a single platform for attendance monitoring and academic planning.
 
----
+## 💡 Our Solution
 
-## Proposed Solution
+CampusPulse transforms attendance tracking into a more understandable and actionable experience.
 
-CampusPulse combines a clean academic workspace with a deterministic **Smart Attendance Engine**:
+Students can:
+- Monitor their overall attendance.
+- Track attendance for individual subjects.
+- Identify subjects below the required attendance threshold.
+- Understand attendance trends through visual insights.
+- Plan their weekly academic schedules.
+- Simulate attendance scenarios to make informed decisions.
 
-1. **Real-Time Standing & Recovery Math**: Calculates exact attendance percentages, minimum consecutive classes needed to recover, maximum consecutive classes safely missable, and estimated weeks to recovery.
-2. **Deterministic Recommendation Engine**: Ranks subjects automatically by academic urgency (`Critical`, `At Risk`, `On Threshold`, `Safe`) strictly from live attendance records and the student's configured threshold.
-3. **Timetable-Linked Weekly Planner**: Integrates the weekly lecture schedule with live attendance risk indicators and highlights the next upcoming class.
-4. **Interactive What-If Simulator & Insights**: Lets students test future attendance scenarios and inspect weekly trends, subject comparisons, and attended-vs-missed breakdowns.
+## ✨ Key Features
 
----
+### 1. 📊 Smart Dashboard
+- Overall attendance percentage.
+- Visual attendance ring and progress indicators.
+- Subject-wise attendance summaries.
+- Low-attendance alerts.
+- Attendance threshold monitoring.
 
-## Approach & Decision-Making Logic
+### 2. 📚 Subject Management
+- Add and manage academic subjects.
+- Track attended and conducted lectures.
+- View individual subject attendance.
+- Record attendance and review attendance history.
 
-### Mathematical Engine (`src/lib/attendance/engine.ts`)
+### 3. 📈 Attendance Insights
+- Visual attendance analytics.
+- Subject-wise performance comparison.
+- Attendance trends.
+- Personalized attendance recommendations.
 
-Let $a$ be attended lectures, $n$ be total conducted lectures ($0 \le a \le n$), and $T \in (0, 1]$ be the target threshold ratio (e.g., $T = 0.75$).
+### 4. 📅 Weekly Planner
+- Weekly timetable view.
+- Manage class schedules.
+- Add and edit schedule slots.
+- Plan academic activities.
 
-- **Current Attendance Percentage**:
-  $$\text{Percentage} = \begin{cases} \text{null} & \text{if } n = 0 \\ \frac{a}{n} \times 100 & \text{if } n > 0 \end{cases}$$
+### 5. ⚙️ Settings & Data Management
+- Configure attendance thresholds.
+- Manage academic settings.
+- Reset demo data.
+- Persistent browser storage.
 
-- **Required Consecutive Attended Lectures**: Smallest non-negative integer $x$ satisfying:
-  $$\frac{a + x}{n + x} \ge T$$
-  - When $n = 0$ or $\frac{a}{n} \ge T$: $x = 0$.
-  - When $T = 1$ (100% threshold) and $a < n$: mathematically impossible (`null`), flagged explicitly with an explanation.
-  - Otherwise: $x = \left\lceil \frac{T n - a}{1 - T} \right\rceil$, verified with exact boundary checks to eliminate floating-point drift.
+### 6. 📱 Responsive User Interface
+- Modern light-theme SaaS design.
+- Responsive navigation.
+- Consistent icons and typography.
+- Mobile-friendly layouts.
 
-- **Maximum Safe Consecutive Absences**: Largest non-negative integer $x$ satisfying:
-  $$\frac{a}{n + x} \ge T$$
-  - When $n = 0$, $a = 0$, $\frac{a}{n} < T$, or $T = 1$: $x = 0$.
-  - Otherwise: $x = \left\lfloor \frac{a}{T} - n \right\rfloor$, verified with exact boundary checks.
+## 🧮 Attendance Calculation
 
-### Deterministic Recommendation Rules (`src/lib/attendance/recommendations.ts`)
+Attendance percentage is calculated using:
 
-Every advisory is computed dynamically from current records—no hardcoded recommendation text:
-- **Critical**: More than 10 percentage points below threshold, or unreachable at a 100% threshold.
-- **At Risk**: Below threshold by up to 10 percentage points; displays exact consecutive classes needed and recovery timeline in weeks.
-- **On Threshold (Zero Margin)**: Meets threshold but `maxMissable === 0`; warns that missing the next lecture drops the subject below requirement.
-- **Safe Cushion**: Above threshold with at least 1 safe missable class; reports exact absence allowance.
+\[
+\text{Attendance \%} =
+\frac{\text{Attended Lectures}}{\text{Conducted Lectures}}
+\times 100
+\]
 
----
+CampusPulse uses the attendance threshold to help students understand their current attendance status and plan future attendance.
 
-## Technology Stack
+## 🛠️ Technology Stack
 
-- **Frontend**: React 19, TypeScript, Vite
-- **Styling**: Tailwind CSS v4 (warm off-white canvas, deep navy/slate navigation, tabular numerals via `IBM Plex Mono`, `Plus Jakarta Sans` + `DM Sans`)
-- **Charts**: Recharts
-- **Icons**: Lucide React
-- **Persistence**: Versioned `localStorage` repository (`src/lib/storage/repository.ts`) with full schema validation, JSON backup export/import, and a clean repository interface ready for Supabase integration.
+| Technology | Purpose |
+|---|---|
+| React | User interface |
+| TypeScript | Type safety |
+| Vite | Development and build tooling |
+| Tailwind CSS | Styling and responsive design |
+| Lucide React | Icons |
+| LocalStorage | Browser-side data persistence |
+| Google AI Studio | AI-assisted development |
+| GitHub | Version control |
+| Vercel | Deployment |
 
----
+## 🏗️ Project Structure
 
-## Main Features
+```text
+CampusPulse/
+├── src/
+│   ├── components/
+│   │   ├── dashboard/
+│   │   ├── insights/
+│   │   ├── layout/
+│   │   ├── planner/
+│   │   ├── settings/
+│   │   ├── subjects/
+│   │   └── ui/
+│   ├── hooks/
+│   ├── lib/
+│   │   ├── attendance/
+│   │   └── storage/
+│   ├── types/
+│   ├── App.tsx
+│   ├── index.css
+│   └── main.tsx
+├── .env.example
+├── .gitignore
+├── index.html
+├── package.json
+├── package-lock.json
+├── tsconfig.json
+└── vite.config.ts
+```
 
-- **Dashboard**: Greeting & academic week, 4-KPI summary strip, cumulative & weekly attendance trajectory chart, upcoming classes widget, subject-wise table with one-click Present/Missed logging, and prioritized recommendations.
-- **Subject Management**: Full add/edit/delete CRUD with validation (`attended <= conducted`), search and status filters, attendance history log with entry removal, and interactive What-If scenario simulator.
-- **Weekly Academic Planner**: Week Grid and Day Agenda views (Mon–Sat), add/edit/delete sessions with time-overlap conflict detection, Next Upcoming Lecture spotlight, and inline risk indicators.
-- **Insights**: Subject comparison bar chart with threshold reference line, attended vs. missed stacked chart, weekly consistency trend chart, and Risk & Recovery Matrix table.
-- **Settings**: Student profile & academic context, configurable attendance threshold (50%–100% with quick presets), planner display toggles, JSON backup export/import, and confirmed demo data reset.
+## 🚀 Run Locally
 
----
+### Prerequisites
+- Node.js
+- npm
+- Git
 
-## Local Installation & Running
+### Installation
+
+Clone the repository:
 
 ```bash
-# 1. Install dependencies
+git clone https://github.com/mitesh02pujari-svg/Vibe-Coding-Hackethon.git
+```
+
+Navigate into the project:
+
+```bash
+cd Vibe-Coding-Hackethon
+```
+
+Install dependencies:
+
+```bash
 npm install
+```
 
-# 2. Start the development server (runs on http://localhost:3000)
+Start the development server:
+
+```bash
 npm run dev
+```
 
-# 3. Run standalone attendance engine unit tests
-npx tsx src/lib/attendance/engine.test.ts
+Open the local URL displayed in your terminal.
 
-# 4. Run TypeScript type check
-npm run lint
+### Production Build
 
-# 5. Build for production
+```bash
 npm run build
 ```
 
+The production files are generated inside the `dist/` directory.
+
+## 🤖 AI-Assisted Development
+
+CampusPulse was developed with the assistance of Google AI Studio using Gemini.
+
+AI-assisted development was used for:
+
+- Project implementation and component development.
+- React and TypeScript code generation.
+- Attendance logic implementation and refinement.
+- UI/UX design improvements.
+- Responsive layout development.
+- Code review, debugging and build verification.
+
+### Representative Development Prompts
+
+**1. Project Development**
+
+"Build a student-focused attendance tracking and academic planning application with a dashboard, subject management, attendance calculations, insights, weekly planner and settings."
+
+**2. Attendance Logic**
+
+"Implement accurate subject-wise and overall attendance calculations, attendance thresholds, shortage detection and recommendations while maintaining consistent data."
+
+**3. UI/UX Redesign**
+
+"Transform the application into a modern, professional SaaS dashboard with a clean light theme, slate and indigo color palette, responsive layouts, visual attendance indicators and improved navigation."
+
+**4. Testing and Refinement**
+
+"Review the complete project, preserve existing functionality and data persistence, check TypeScript errors, and verify the production build."
+
+## 🧪 Testing & Quality Checks
+
+The project development workflow includes:
+
+- TypeScript validation.
+- Production build verification.
+- Attendance calculation tests.
+- Responsive UI review.
+- Browser-side data persistence checks.
+- Functional testing of major application sections.
+
+## 📌 Demo Data & Limitations
+
+- The application includes sample academic data for demonstration.
+- Student information in the sample dataset is fictional.
+- Attendance data is stored in the browser using LocalStorage.
+- Data is browser-specific and is not automatically synchronized between different devices.
+- This is a hackathon prototype and should not be treated as an official college attendance record.
+
+## 🔮 Future Enhancements
+
+- Student authentication and individual profiles.
+- Cloud-based data synchronization.
+- Faculty attendance integration.
+- Attendance reminders and notifications.
+- Academic calendar integration.
+- More advanced attendance analytics.
+
+## 👨‍💻 Project Information
+
+**Project:** CampusPulse  
+**Category:** Campus Productivity / Education Technology  
+**Development:** AI-assisted development using Google AI Studio  
+**Repository:** [Vibe-Coding-Hackethon](https://github.com/mitesh02pujari-svg/Vibe-Coding-Hackethon)  
+**Deployment:** [Vercel](https://vibe-coding-hackethon.vercel.app/)
+
 ---
 
-## Assumptions & Limitations
-
-- **Client-Side Persistence (MVP)**: All data is stored locally in the browser's `localStorage` under a versioned schema key (`campuspulse:academic_state:v1`). Clearing browser storage resets state unless exported via Settings JSON Backup.
-- **Equal Lecture Weighting**: Each logged lecture/lab/tutorial counts as one attendance unit; weighted multi-hour lab credit policies are not yet differentiated.
-- **No Institutional ERP Sync**: Attendance entries are manually recorded by the student rather than scraped from university portals.
-- **Future Cloud Sync**: The `AcademicStorageRepository` interface in `src/lib/storage/repository.ts` is structured so a Supabase adapter with Row Level Security can be dropped in without changing UI components.
-
----
-
-## Deployment (Vercel)
-
-1. Push the single branch to your public GitHub repository.
-2. Import the repository in [Vercel](https://vercel.com).
-3. Set Build Command to `npm run build` and Output Directory to `dist` (Vite defaults).
-4. No environment variables or secret keys are required for the LocalStorage MVP.
+<p align="center">
+  **CampusPulse — Track Attendance. Plan Smarter. Stay Ahead.**
+</p>
